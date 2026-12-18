@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PatoohTrader – Deriv Trading Bot</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0a0a0a;--card:#171717;--line:#262626;--mut:#737373;--txt:#f5f5f5;--g:#10b981;--r:#ef4444;--a:#f59e0b}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0a0a0aee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+.hd{height:56px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.logo i{width:32px;height:32px;border-radius:8px;background:var(--g);display:grid;place-items:center;color:#0a0a0a;font-style:normal}
+main{padding:22px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px}
+h3{margin:0 0 12px;font-size:14px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:800px){.g2,.g4{grid-template-columns:1fr 1fr}.bots{grid-template-columns:1fr!important}}
+label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;background:#0a0a0a;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:13px}
+input:focus,select:focus{outline:none;border-color:var(--g)}
+input[type=checkbox]{width:auto}input[type=range]{padding:0;accent-color:var(--g)}
+button{border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:12px}
+.btn-g{background:var(--g);color:#0a0a0a}.btn-r{background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d}
+.btn-n{background:#262626;color:var(--txt)}button:disabled{opacity:.4;cursor:not-allowed}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:20px;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat span{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.up{color:var(--g)}.dn{color:var(--r)}.mu{color:var(--mut)}
+.bots{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:#525252;display:inline-block;margin-right:8px}
+.dot.on{background:var(--g);animation:p 1.2s infinite}@keyframes p{50%{opacity:.35}}
+.bar{height:6px;background:#262626;border-radius:3px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--g)}
+.dg{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:8px}
+.dg div{background:#0a0a0a;border:1px solid var(--line);border-radius:6px;text-align:center;font-size:10px;padding:3px 0}
+.dg div.hi{border-color:var(--g);color:var(--g)}.dg div.lo{border-color:var(--a);color:var(--a)}
+.log{max-height:280px;overflow:auto;font-size:12px}
+.log div{padding:4px 0;border-bottom:1px solid #1f1f1f;display:flex;gap:8px}.log time{margin-left:auto;color:#525252;flex-shrink:0}
+table{width:100%;border-collapse:collapse;font-size:12px}th{color:var(--mut);text-align:left;font-weight:500;padding:4px}td{padding:6px 4px;border-top:1px solid #1f1f1f}
+canvas{width:100%;height:190px;background:#0a0a0a99;border:1px solid var(--line);border-radius:10px;display:block}
+.badge{font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid}
+.demo{color:var(--g);border-color:#065f46}.real{color:var(--a);border-color:#78350f}
+.warn{font-size:11px;color:var(--a);margin-top:10px}
+.hide{display:none}
+details summary{cursor:pointer;color:var(--mut);font-size:11px}
+</style>
+</head>
+<body>
+<header><div class="wrap hd">
+  <div class="logo"><i>&#9889;</i> PatoohTrader</div>
+  <div class="row" style="font-size:12px">
+    <span id="acct" class="mu"></span><span id="bal" style="font-weight:700"></span>
+    <button id="kill" class="btn-r hide">KILL SWITCH</button>
+    <button id="disc" class="btn-n hide">Disconnect</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section id="connect" class="card" style="max-width:520px;margin:30px auto">
+    <h3 style="font-size:18px">Connect your Deriv account</h3>
+    <p class="mu" style="margin-top:0;font-size:12px">Create an API token at Deriv &rarr; Settings &rarr; API token with the <b>Read</b>, <b>Trade</b> and <b>Payments/Trading information</b> scopes. Start with a <b>demo</b> account token.</p>
+    <div class="grid">
+      <div><label>API token</label><input id="token" type="password" placeholder="Paste Deriv API token" autocomplete="off"></div>
+      <div><label>Deriv App ID</label><input id="appid" value="1089"></div>
+      <div><label>Max stake per trade (safety cap)</label><input id="maxstake" type="number" min="0.35" step="0.5" value="10"></div>
+      <label style="text-transform:none;font-size:12px;color:#d4d4d4"><input type="checkbox" id="remember"> Remember token on this device</label>
+      <button id="go" class="btn-g" style="padding:11px">Connect</button>
+      <div id="cerr" class="dn" style="font-size:12px"></div>
+    </div>
+    <p class="warn">The token is used only in your browser and sent only to Deriv. Anyone with access to this browser could use a remembered token, so use a token limited to Read + Trade and delete it from Deriv when you're done.</p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="grid g4" style="margin-bottom:18px">
+      <div class="stat"><span>Trades settled</span><b id="s_n">0</b></div>
+      <div class="stat"><span>Win rate</span><b id="s_w">0%</b></div>
+      <div class="stat"><span>Net P/L (today)</span><b id="s_p">0.00</b></div>
+      <div class="stat"><span>Feed</span><b id="s_f">idle</b></div>
+    </div>
+    <div id="bots" class="bots"></div>
+    <div class="card"><div class="row"><h3>Live market</h3><select id="chartsym" style="width:auto"></select></div>
+      <canvas id="chart"></canvas>
+      <div id="digits" class="dg"></div>
+    </div>
+    <div class="bots">
+      <div class="card"><h3>Recent trades</h3><div class="log"><table><thead><tr><th>Bot</th><th>Type</th><th>Market</th><th>Stake</th><th>Conf</th><th>P/L</th></tr></thead><tbody id="trades"></tbody></table></div></div>
+      <div class="card"><h3>Bot activity</h3><div id="events" class="log"></div></div>
+    </div>
+    <p class="mu" style="font-size:11px">Bots only trade while this page stays open and connected. "Confidence" is a heuristic score from recent ticks, not a prediction or guarantee. Trading can lose your entire stake.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+const SYMBOLS=[["R_10","Volatility 10"],["R_25","Volatility 25"],["R_50","Volatility 50"],["R_75","Volatility 75"],["R_100","Volatility 100"],["1HZ10V","Volatility 10 (1s)"],["1HZ25V","Volatility 25 (1s)"],["1HZ50V","Volatility 50 (1s)"],["1HZ75V","Volatility 75 (1s)"],["1HZ100V","Volatility 100 (1s)"]];
+const $=id=>document.getElementById(id);
+const LS="patooh_v1";
+const todayKey=()=>new Date().toISOString().slice(0,10);
+
+const defBots=()=>[
+ {slot:1,strategy:"match_diff",symbol:"R_100",stake:1,duration:1,minConf:90,mart:false,mult:2,maxSteps:3,tp:null,sl:null},
+ {slot:2,strategy:"rise_fall",symbol:"R_100",stake:1,duration:5,minConf:60,mart:false,mult:2,maxSteps:3,tp:null,sl:null}
+];
+let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+const bots=(saved.bots||defBots()).map(b=>Object.assign(b,{running:false,step:0,openId:null,buying:false,lastAt:0,ana:null}));
+let trades=(saved.day===todayKey()?saved.trades:[])||[];
+let events=[];
+const persist=()=>localStorage.setItem(LS,JSON.stringify({bots:bots.map(({ana,...r})=>({...r,running:false}) ),trades:trades.slice(0,200),day:todayKey()}));
+let persistT;const persistSoon=()=>{clearTimeout(persistT);persistT=setTimeout(persist,400)};
+
+const S={ws:null,rid:0,pending:{},authorized:false,currency:"USD",loginid:"",balance:0,isDemo:true,maxStake:10,
+ ticks:{},pip:{},subs:new Set(),appId:"1089",token:"",retry:0,ping:null,manualClose:false};
+
+function log(level,msg,slot){events.unshift({level,msg,slot,t:new Date()});events=events.slice(0,60);renderEvents()}
+function renderEvents(){$("events").innerHTML=events.length?events.map(e=>`<div><span style="color:${e.level==="trade"?"#10b981":e.level==="error"?"#ef4444":e.level==="warn"?"#f59e0b":"#737373"}">&#9679;</span><span>${e.slot?"Bot "+e.slot+": ":""}${esc(e.msg)}</span><time>${e.t.toLocaleTimeString()}</time></div>`).join(""):'<div class="mu">Bot decisions and trades appear here.</div>'}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- WebSocket ---------- */
+function send(obj){return new Promise((res,rej)=>{
+  if(!S.ws||S.ws.readyState!==1)return rej(new Error("Not connected"));
+  const id=++S.rid;obj.req_id=id;S.pending[id]={res,rej};
+  S.ws.send(JSON.stringify(obj));
+  setTimeout(()=>{if(S.pending[id]){delete S.pending[id];rej(new Error("Request timed out"))}},20000);
+})}
+function connect(){
+  S.manualClose=false;
+  const ws=new WebSocket(`wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(S.appId)}`);
+  S.ws=ws;$("s_f").textContent="connecting";
+  ws.onopen=async()=>{
+    try{
+      const r=await send({authorize:S.token});
+      const a=r.authorize;S.authorized=true;S.retry=0;
+      S.loginid=a.loginid;S.currency=a.currency||"USD";S.balance=Number(a.balance||0);
+      S.isDemo=!!a.is_virtual;
+      showApp();
+      send({balance:1,subscribe:1}).catch(()=>{});
+      S.subs.clear();ensureSubs();
+      S.ping=setInterval(()=>{try{ws.send(JSON.stringify({ping:1}))}catch(e){}},30000);
+      log("info",`Connected as ${S.loginid} (${S.isDemo?"demo":"REAL"})`);
+    }catch(e){
+      $("cerr").textContent=explain(e);log("error",explain(e));
+      S.manualClose=true;try{ws.close()}catch(_){}
+      if(!$("app").classList.contains("hide")===false)showConnect();
+    }
+  };
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}
+    const p=S.pending[m.req_id];
+    if(p&&m.msg_type!=="tick"&&m.msg_type!=="proposal_open_contract"&&m.msg_type!=="balance"){delete S.pending[m.req_id];m.error?p.rej(Object.assign(new Error(m.error.message),{code:m.error.code})):p.res(m);return}
+    if(m.error){if(m.msg_type==="proposal_open_contract"||m.msg_type==="ticks_history")log("error",`${m.error.code}: ${m.error.message}`);return}
+    switch(m.msg_type){
+      case "history":onHistory(m);break;
+      case "tick":onTick(m.tick);break;
+      case "balance":S.balance=Number(m.balance.balance);renderHeader();break;
+      case "proposal_open_contract":onContract(m.proposal_open_contract);break;
+    }
+  };
+  ws.onclose=()=>{
+    clearInterval(S.ping);S.authorized=false;$("s_f").textContent="offline";
+    if(S.manualClose)return;
+    const wait=Math.min(30000,1000*2**S.retry++);
+    log("warn",`Connection lost, retrying in ${Math.round(wait/1000)}s`);
+    bots.forEach(b=>{b.buying=false});
+    setTimeout(()=>{if(!S.manualClose)connect()},wait);
+  };
+}
+function explain(e){
+  const c=e.code||"";
+  if(c==="InvalidToken")return "InvalidToken: this API token is wrong, expired or revoked. Create a new one in Deriv settings.";
+  if(c==="InvalidAppID")return "InvalidAppID: this App ID is not valid. Use 1089 or register your own at api.deriv.com.";
+  return (c?c+": ":"")+e.message;
+}
+function ensureSubs(){
+  const need=new Set(bots.map(b=>b.symbol));need.add($("chartsym").value||"R_100");
+  need.forEach(sym=>{if(S.subs.has(sym))return;S.subs.add(sym);
+    send({ticks_history:sym,count:500,end:"latest",style:"ticks",subscribe:1}).then(m=>{if(m)onHistory(m)}).catch(e=>{S.subs.delete(sym);log("error",`Feed ${sym}: ${e.message}`)})});
+}
+function onHistory(m){
+  const sym=(m.echo_req&&m.echo_req.ticks_history)||null;if(!sym||!m.history)return;
+  S.pip[sym]=m.pip_size||S.pip[sym]||2;
+  S.ticks[sym]=m.history.prices.map((q,i)=>({q:Number(q),t:m.history.times[i]}));
+  $("s_f").textContent="live";
+}
+function onTick(t){
+  if(!t)return;const a=(S.ticks[t.symbol]=S.ticks[t.symbol]||[]);
+  if(t.pip_size)S.pip[t.symbol]=t.pip_size;
+  a.push({q:Number(t.quote),t:t.epoch});if(a.length>800)a.splice(0,a.length-800);
+}
+const lastDigit=(q,pip)=>Number(q.toFixed(pip).slice(-1));
+
+/* ---------- Analysis ---------- */
+function analyze(b){
+  const arr=S.ticks[b.symbol]||[],pip=S.pip[b.symbol]||2;
+  if(arr.length<60)return{shouldTrade:false,reason:"Collecting ticks ("+arr.length+"/60)",confidence:0,factors:[]};
+  return b.strategy==="rise_fall"?anaRF(arr,b):anaDigits(arr,pip,b);
+}
+function digitFreq(arr,pip,n=100){
+  const d=arr.slice(-n).map(t=>lastDigit(t.q,pip)),c=Array(10).fill(0);d.forEach(x=>c[x]++);
+  return{c,f:c.map(x=>x*100/d.length),last:d[d.length-1],n:d.length};
+}
+function anaDigits(arr,pip,b){
+  const {f,last}=digitFreq(arr,pip,100);
+  const lo=f.indexOf(Math.min(...f)),hi=f.indexOf(Math.max(...f));
+  const factors=[{name:"Least frequent digit",score:(10-f[lo])/2.5,detail:lo+" at "+f[lo].toFixed(0)+"%"},{name:"Most frequent digit",score:(f[hi]-10)/2.5,detail:hi+" at "+f[hi].toFixed(0)+"%"}];
+  if(f[hi]>=16&&last===hi){
+    const conf=Math.min(60,Math.round(f[hi]*3));
+    return{strategyType:"match",contract_type:"DIGITMATCH",barrier:String(hi),digit:last,confidence:conf,shouldTrade:conf>=b.minConf,reason:"Match digit "+hi+" ("+f[hi].toFixed(0)+"% of last 100 ticks)",factors};
+  }
+  const conf=Math.round(Math.min(95,90+Math.max(0,(10-f[lo])/2)));
+  const ok=last!==lo&&f[lo]<=8;
+  return{contract_type:"DIGITDIFF",barrier:String(lo),digit:last,confidence:ok?conf:Math.min(conf,85),shouldTrade:ok&&conf>=b.minConf,reason:ok?"Differ from digit "+lo+" ("+f[lo].toFixed(0)+"% of last 100 ticks)":"No clean differ setup yet",factors};
+}
+function ema(v,n){const k=2/(n+1);let e=v[0];for(let i=1;i<v.length;i++)e=v[i]*k+e*(1-k);return e}
+function anaRF(arr,b){
+  const v=arr.slice(-80).map(t=>t.q);
+  const d=v.slice(1).map((x,i)=>x-v[i]);
+  const sd=Math.sqrt(d.reduce((s,x)=>s+x*x,0)/d.length)||1e-9;
+  const m=(ema(v,5)-ema(v,20))/sd/3;
+  const up10=d.slice(-10).filter(x=>x>0).length/10;
+  const dir=m>=0?"CALL":"PUT";
+  const agree=(dir==="CALL"&&up10>0.5)||(dir==="PUT"&&up10<0.5);
+  const conf=Math.round(Math.min(78,50+Math.min(23,Math.abs(m)*23)+(agree?5:-5)));
+  return{contract_type:dir,confidence:conf,shouldTrade:conf>=b.minConf,
+    reason:(dir==="CALL"?"Rise":"Fall")+" momentum (EMA5 vs EMA20)",
+    factors:[{name:"EMA momentum",score:m*4,detail:"z "+m.toFixed(2)},{name:"Last 10 ticks up",score:(up10-0.5)*8,detail:Math.round(up10*100)+"%"}]};
+}
+
+/* ---------- Trading engine ---------- */
+const dayPL=slot=>trades.filter(t=>t.slot===slot&&t.profit!=null).reduce((s,t)=>s+t.profit,0);
+function stakeFor(b){
+  let s=b.stake*(b.mart?Math.pow(b.mult,b.step):1);
+  s=Math.min(s,S.maxStake,S.balance>0?S.balance:s);
+  return Math.max(0.35,Math.round(s*100)/100);
+}
+async function cycle(b){
+  if(!b.running||!S.authorized||b.openId||b.buying||Date.now()-b.lastAt<3000)return;
+  const a=analyze(b);b.ana=a;
+  const pl=dayPL(b.slot);
+  if(b.tp!=null&&b.tp>0&&pl>=b.tp){stopBot(b,"Daily take-profit reached ("+pl.toFixed(2)+")");return}
+  if(b.sl!=null&&b.sl>0&&pl<=-b.sl){stopBot(b,"Daily stop-loss hit ("+pl.toFixed(2)+")");return}
+  if(!a.shouldTrade)return;
+  const stake=stakeFor(b);
+  if(stake>S.balance){stopBot(b,"Insufficient balance");return}
+  b.buying=true;b.lastAt=Date.now();
+  const params={amount:stake,basis:"stake",contract_type:a.contract_type,currency:S.currency,duration:b.duration,duration_unit:"t",symbol:b.symbol};
+  if(a.barrier!==undefined)params.barrier=a.barrier;
+  try{
+    const r=await send({buy:1,price:stake,parameters:params});
+    const c=r.buy;b.openId=c.contract_id;
+    trades.unshift({id:c.contract_id,slot:b.slot,type:a.contract_type,barrier:a.barrier,symbol:b.symbol,stake:c.buy_price,conf:a.confidence,profit:null,status:"open"});
+    log("trade",`${a.contract_type}${a.barrier!==undefined?" ("+a.barrier+")":""} on ${b.symbol}, stake ${c.buy_price}, confidence ${a.confidence}%`,b.slot);
+    send({proposal_open_contract:1,contract_id:c.contract_id,subscribe:1}).catch(()=>{});
+    persistSoon();
+  }catch(e){log("error",explain(e),b.slot);if(e.code==="InsufficientBalance"||e.code==="PermissionDenied"||e.code==="AuthorizationRequired")stopBot(b,"Stopped: "+e.code)}
+  finally{b.buying=false;render()}
+}
+function onContract(c){
+  if(!c||!c.is_sold)return;
+  const t=trades.find(x=>x.id===c.contract_id);if(!t||t.status!=="open")return;
+  t.profit=Number(c.profit);t.status=t.profit>0?"won":"lost";
+  const b=bots.find(x=>x.slot===t.slot);
+  if(b){b.openId=null;
+    if(t.status==="lost"&&b.mart){if(b.step<b.maxSteps)b.step++;else{b.step=0;log("warn","Martingale max steps reached, stake reset",b.slot)}}else b.step=0;}
+  log("trade",`${t.status.toUpperCase()} ${t.profit>=0?"+":""}${t.profit.toFixed(2)} (${t.type})`,t.slot);
+  send({forget_all:"proposal_open_contract"}).catch(()=>{});
+  persistSoon();render();
+}
+function stopBot(b,why){b.running=false;if(why)log("warn",why,b.slot);render()}
+function toggle(b){
+  if(b.running){stopBot(b,"Stopped");return}
+  if(!S.authorized)return;
+  if(!S.isDemo&&!confirm("You are on a REAL money account ("+S.loginid+"). The bot will place live trades. Continue?"))return;
+  b.running=true;b.step=0;b.lastAt=0;log("info","Started",b.slot);render();
+}
+setInterval(()=>bots.forEach(cycle),1500);
+setInterval(()=>{const k=$("chartsym").value;drawChart();analysisPreview()},1000);
+function analysisPreview(){bots.forEach(b=>{const a=analyze(b);b.ana=a;paintAI(b)})}
+
+/* ---------- UI ---------- */
+function showApp(){$("connect").classList.add("hide");$("app").classList.remove("hide");$("kill").classList.remove("hide");$("disc").classList.remove("hide");renderHeader();render()}
+function showConnect(){$("connect").classList.remove("hide");$("app").classList.add("hide");$("kill").classList.add("hide");$("disc").classList.add("hide");$("acct").textContent="";$("bal").textContent=""}
+function renderHeader(){$("acct").innerHTML=`${esc(S.loginid)} <span class="badge ${S.isDemo?"demo":"real"}">${S.isDemo?"DEMO":"REAL"}</span>`;$("bal").textContent=S.balance.toFixed(2)+" "+S.currency}
+const symOpts=sel=>SYMBOLS.map(([v,l])=>`<option value="${v}" ${v===sel?"selected":""}>${l}</option>`).join("");
+function buildBots(){
+  $("bots").innerHTML=bots.map(b=>`
+  <div class="card" id="bot${b.slot}">
+    <div class="row"><div><span class="dot" id="d${b.slot}"></span><b>Bot ${b.slot} &mdash; ${b.strategy==="rise_fall"?"Rise / Fall":"Digits Match / Differ"}</b></div>
+      <button id="t${b.slot}" class="btn-g">Start</button></div>
+    <div id="sub${b.slot}" class="mu" style="font-size:11px;margin:4px 0 12px 18px"></div>
+    <div class="grid g2">
+      <div><label>Market</label><select data-k="symbol" data-s="${b.slot}">${symOpts(b.symbol)}</select></div>
+      <div><label>Stake</label><input data-k="stake" data-s="${b.slot}" type="number" min="0.35" step="0.5" value="${b.stake}"></div>
+      <div><label>Duration (ticks)</label><input data-k="duration" data-s="${b.slot}" type="number" min="${b.strategy==="rise_fall"?5:1}" max="10" value="${b.duration}"></div>
+      <div><label>Min AI confidence: <span id="mc${b.slot}">${b.minConf}</span>%</label><input data-k="minConf" data-s="${b.slot}" type="range" min="50" max="95" value="${b.minConf}"></div>
+    </div>
+    <details style="margin-top:12px"><summary>Risk management</summary>
+      <div class="grid g2" style="margin-top:10px">
+        <label style="grid-column:span 2;text-transform:none;font-size:12px;color:#d4d4d4"><input data-k="mart" data-s="${b.slot}" type="checkbox" ${b.mart?"checked":""}> Loss-recovery staking (martingale)</label>
+        <div><label>Multiplier</label><input data-k="mult" data-s="${b.slot}" type="number" min="1.1" max="3" step="0.1" value="${b.mult}"></div>
+        <div><label>Max steps (cap 5)</label><input data-k="maxSteps" data-s="${b.slot}" type="number" min="0" max="5" value="${b.maxSteps}"></div>
+        <div><label>Daily take-profit</label><input data-k="tp" data-s="${b.slot}" type="number" min="0" placeholder="off" value="${b.tp??""}"></div>
+        <div><label>Daily stop-loss</label><input data-k="sl" data-s="${b.slot}" type="number" min="0" placeholder="off" value="${b.sl??""}"></div>
+      </div></details>
+    <div id="ai${b.slot}" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"></div>
+  </div>`).join("");
+  bots.forEach(b=>{$("t"+b.slot).onclick=()=>toggle(b)});
+  let dt={};
+  $("bots").addEventListener("input",e=>{
+    const el=e.target,k=el.dataset.k;if(!k)return;const b=bots.find(x=>x.slot==el.dataset.s);
+    let v=el.type==="checkbox"?el.checked:el.value;
+    if(["stake","duration","minConf","mult","maxSteps"].includes(k)){v=parseFloat(v);if(!Number.isFinite(v))return}
+    if(k==="tp"||k==="sl")v=el.value===""?null:Math.max(0,parseFloat(el.value)||0);
+    if(k==="stake")v=Math.max(0.35,Math.min(v,S.maxStake));
+    if(k==="duration")v=Math.round(Math.min(10,Math.max(b.strategy==="rise_fall"?5:1,v)));
+    if(k==="maxSteps")v=Math.round(Math.min(5,Math.max(0,v)));
+    if(k==="mult")v=Math.min(3,Math.max(1.1,v));
+    clearTimeout(dt[b.slot+k]);
+    dt[b.slot+k]=setTimeout(()=>{b[k]=v;if(k==="symbol"){ensureSubs();b.ana=null}persistSoon();render()},k==="symbol"||el.type==="checkbox"?0:400);
+    if(k==="minConf")$("mc"+b.slot).textContent=v;
+  });
+}
+function paintAI(b){
+  const a=b.ana,el=$("ai"+b.slot);if(!el)return;
+  if(!a){el.innerHTML='<div class="mu" style="text-align:center;font-size:12px">Waiting for ticks&hellip;</div>';return}
+  el.innerHTML=`<div class="row" style="justify-content:flex-start;gap:12px"><div style="font-size:22px;font-weight:700;color:${a.confidence>=b.minConf?"#10b981":"#a3a3a3"}">${a.confidence}%</div>
+    <div><div style="font-size:12px;font-weight:600;color:${a.shouldTrade?"#34d399":"#a3a3a3"}">${esc(a.reason)}</div><div class="mu" style="font-size:10px">Heuristic score &middot; need ${b.minConf}% &middot; ${S.ticks[b.symbol]?S.ticks[b.symbol].length:0} ticks</div></div></div>
+    ${(a.factors||[]).map(f=>{const w=Math.min(100,Math.abs(f.score)*4);return `<div class="row" style="margin-top:6px;font-size:10px"><span class="mu" style="width:110px">${esc(f.name)}</span><div class="bar" style="flex:1"><i style="width:${w}%;background:${f.score>=0?"#10b981":"#ef4444"}"></i></div><span class="mu" style="width:90px;text-align:right">${esc(f.detail)}</span></div>`}).join("")}`;
+}
+function render(){
+  bots.forEach(b=>{
+    $("d"+b.slot).className="dot"+(b.running?" on":"");
+    const t=$("t"+b.slot);t.textContent=b.running?"Stop":"Start";t.className=b.running?"btn-r":"btn-g";t.disabled=!S.authorized;
+    $("sub"+b.slot).textContent=`${b.symbol} · ${b.duration} ticks · stake ${stakeFor(b)}${b.step?` (martingale step ${b.step})`:""}${b.openId?" · trade open":""}`;
+  });
+  const settled=trades.filter(t=>t.status==="won"||t.status==="lost"),w=settled.filter(t=>t.status==="won").length,pl=settled.reduce((s,t)=>s+t.profit,0);
+  $("s_n").textContent=settled.length;
+  $("s_w").textContent=(settled.length?Math.round(w*100/settled.length):0)+"%";$("s_w").className=w*2>=settled.length?"up":"dn";
+  $("s_p").textContent=(pl>=0?"+":"")+pl.toFixed(2);$("s_p").className=pl>=0?"up":"dn";
+  $("trades").innerHTML=trades.slice(0,20).map(t=>`<tr><td>${t.slot}</td><td>${t.type}${t.barrier!==undefined?" ("+t.barrier+")":""}</td><td>${t.symbol}</td><td>${t.stake}</td><td>${t.conf}%</td><td class="${t.status==="won"?"up":t.status==="lost"?"dn":"mu"}">${t.status==="open"?"open":(t.profit>=0?"+":"")+t.profit.toFixed(2)}</td></tr>`).join("")||'<tr><td colspan="6" class="mu" style="text-align:center;padding:20px">No trades yet</td></tr>';
+  renderEvents();
+}
+function drawChart(){
+  const sym=$("chartsym").value,arr=(S.ticks[sym]||[]).slice(-120),cv=$("chart");
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const g=cv.getContext("2d");g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  if(arr.length<2){g.fillStyle="#737373";g.font="12px system-ui";g.fillText("Waiting for live ticks…",W/2-60,H/2);return}
+  const q=arr.map(t=>t.q),mn=Math.min(...q),mx=Math.max(...q),pad=(mx-mn)*0.1||1e-4,lo=mn-pad,hi=mx+pad;
+  const up=q[q.length-1]>=q[0],col=up?"#10b981":"#ef4444";
+  g.beginPath();q.forEach((v,i)=>{const x=i/(q.length-1)*W,y=H-(v-lo)/(hi-lo)*H;i?g.lineTo(x,y):g.moveTo(x,y)});
+  g.strokeStyle=col;g.lineWidth=1.6;g.stroke();g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.globalAlpha=.08;g.fillStyle=col;g.fill();g.globalAlpha=1;
+  g.fillStyle=col;g.font="600 14px system-ui";g.textAlign="right";g.fillText(q[q.length-1].toFixed(S.pip[sym]||2),W-10,20);
+  const df=digitFreq(S.ticks[sym]||[],S.pip[sym]||2,100),mxf=Math.max(...df.f),mnf=Math.min(...df.f);
+  $("digits").innerHTML=df.f.map((f,i)=>`<div class="${f===mxf?"hi":f===mnf?"lo":""}">${i}<br>${f.toFixed(0)}%</div>`).join("");
+}
+
+/* ---------- wiring ---------- */
+$("chartsym").innerHTML=symOpts("R_100");
+$("chartsym").onchange=()=>{ensureSubs();drawChart()};
+$("go").onclick=()=>{
+  $("cerr").textContent="";
+  S.token=$("token").value.trim();S.appId=$("appid").value.trim()||"1089";
+  S.maxStake=Math.max(0.35,parseFloat($("maxstake").value)||10);
+  if(!S.token){$("cerr").textContent="Paste your Deriv API token first.";return}
+  (($("remember").checked)?localStorage:sessionStorage).setItem("patooh_tok",S.token);
+  if(!$("remember").checked)localStorage.removeItem("patooh_tok");
+  localStorage.setItem("patooh_cfg",JSON.stringify({appId:S.appId,maxStake:S.maxStake}));
+  if(!$("bots").children.length)buildBots();
+  connect();
+};
+$("kill").onclick=()=>{bots.forEach(b=>{b.running=false});log("warn","KILL SWITCH: all bots stopped");render()};
+$("disc").onclick=()=>{bots.forEach(b=>b.running=false);S.manualClose=true;try{S.ws.close()}catch(e){}sessionStorage.removeItem("patooh_tok");localStorage.removeItem("patooh_tok");$("token").value="";showConnect()};
+(function init(){
+  try{const c=JSON.parse(localStorage.getItem("patooh_cfg")||"{}");if(c.appId)$("appid").value=c.appId;if(c.maxStake)$("maxstake").value=c.maxStake}catch(e){}
+  const t=sessionStorage.getItem("patooh_tok")||localStorage.getItem("patooh_tok");
+  if(t){$("token").value=t;$("remember").checked=!!localStorage.getItem("patooh_tok")}
+  buildBots();renderEvents();
+})();
+</script>
+</body>
+</html>
