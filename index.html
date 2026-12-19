@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PatoohTrader – Deriv Trading Terminal</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#07090d;--p1:#0d1117;--p2:#131a23;--line:#1f2937;--line2:#2b3646;--mut:#7d8a9c;--txt:#e6edf3;--g:#22c55e;--r:#ef4444;--a:#f59e0b;--b:#3b82f6;--acc:#14b8a6}
+body{margin:0;background:radial-gradient(1200px 500px at 70% -10%,#0f2a2a55,transparent),var(--bg);color:var(--txt);font:13px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.num,td,.kpi b,.ring b{font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:20;background:#07090dd9;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1440px;margin:0 auto;padding:0 16px}
+.hd{height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.02em}
+.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#14b8a6,#22c55e);display:grid;place-items:center;color:#04120e;font-style:normal;font-weight:900}
+.logo small{color:var(--mut);font-weight:500;font-size:11px;margin-left:4px}
+.hr{display:flex;align-items:center;gap:12px;font-size:12px}
+main{padding:16px 0 60px}
+.panel{background:linear-gradient(180deg,var(--p2),var(--p1));border:1px solid var(--line);border-radius:14px;padding:14px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ph h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#a9b6c6;font-weight:700}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(6,1fr);margin-bottom:12px}
+.kpi{background:linear-gradient(180deg,var(--p2),var(--p1));border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.kpi b{display:block;font-size:20px;margin-top:2px}
+.top{grid-template-columns:2fr 1fr;margin-bottom:12px}
+.bots{grid-template-columns:1fr 1fr;margin-bottom:12px}
+@media(max-width:1100px){.top,.bots{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.sg{grid-template-columns:1fr 1fr!important}}
+label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:3px}
+input,select{width:100%;background:#080b10;border:1px solid var(--line2);color:var(--txt);border-radius:8px;padding:7px 9px;font-size:12px;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+input[type=checkbox]{width:auto;accent-color:var(--acc)}input[type=range]{padding:0;accent-color:var(--acc)}
+button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:12px;font-family:inherit}
+.btn-g{background:linear-gradient(135deg,#14b8a6,#22c55e);color:#03130d}.btn-r{background:#3a0f12;color:#fca5a5;border:1px solid #7f1d1d}
+.btn-n{background:#1b2431;color:var(--txt);border:1px solid var(--line2)}button:disabled{opacity:.4;cursor:not-allowed}
+.sm{padding:5px 10px;font-size:11px}
+.up{color:var(--g)}.dn{color:var(--r)}.mu{color:var(--mut)}.am{color:var(--a)}
+.hide{display:none!important}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:#475569;display:inline-block}
+.dot.on{background:var(--g);box-shadow:0 0 0 0 #22c55e88;animation:p 1.4s infinite}@keyframes p{70%{box-shadow:0 0 0 7px #22c55e00}}
+.badge{font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid;font-weight:700}
+.demo{color:var(--g);border-color:#14532d;background:#052e16}.real{color:var(--a);border-color:#78350f;background:#2a1704}
+.chip{font-size:10px;padding:2px 8px;border-radius:6px;font-weight:700;display:inline-block}
+.c-won{background:#052e16;color:#4ade80}.c-lost{background:#350a0a;color:#f87171}.c-open{background:#1e293b;color:#93c5fd}
+.c-bull{background:#052e16;color:#4ade80}.c-bear{background:#350a0a;color:#f87171}.c-neu{background:#1e293b;color:#94a3b8}
+canvas{width:100%;display:block;background:#080b10;border:1px solid var(--line);border-radius:10px}
+#chart{height:360px;cursor:crosshair}#eq{height:90px}
+.ohlc{font-size:11px;color:#a9b6c6;min-height:16px;margin-top:6px}
+.tbl{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{position:sticky;top:0;background:#0f1620;color:var(--mut);text-align:left;font-weight:600;padding:7px 9px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+td{padding:6px 9px;border-top:1px solid #172030;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:#101826}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{background:transparent;color:var(--mut);border:1px solid transparent}
+.tabs button.on{background:#16202d;color:var(--txt);border-color:var(--line2)}
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sgrp{font-size:10px;color:var(--acc);text-transform:uppercase;letter-spacing:.1em;margin:12px 0 6px;font-weight:700}
+.rings{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.ring{position:relative;text-align:center}.ring svg{width:64px;height:64px}
+.ring .rb{fill:none;stroke:#1c2736;stroke-width:5;cx:28;cy:28;r:22}
+.ring b{position:absolute;left:0;right:0;top:20px;font-size:13px}
+.ring span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-top:-2px}
+.dbars{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;align-items:end;height:64px;margin-top:6px}
+.dbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:9px;color:var(--mut)}
+.dbars i{display:block;width:100%;background:#1f3b4a;border-radius:3px 3px 0 0;min-height:2px}
+.dbars .t i{background:var(--acc)}.dbars .l i{background:var(--a)}.dbars .h i{background:var(--r)}
+.exec{background:#0a1018;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;margin-top:10px}
+.log{max-height:340px;overflow:auto;font-size:12px}.log div{padding:5px 2px;border-bottom:1px solid #172030;display:flex;gap:8px}.log time{margin-left:auto;color:#475569}
+.warn{font-size:11px;color:var(--a);margin-top:10px}
+.cc{max-width:520px;margin:50px auto}
+.ftr{font-size:11px;color:var(--mut);margin-top:14px}
+</style></head><body>
+<header><div class="wrap hd">
+  <div class="logo"><i>P</i>PatoohTrader<small>Deriv algo terminal</small></div>
+  <div class="hr">
+    <span id="feed" class="mu"></span>
+    <span id="acct" class="mu"></span><b id="bal" class="num"></b>
+    <button id="kill" class="btn-r sm hide">&#9632; KILL SWITCH</button>
+    <button id="disc" class="btn-n sm hide">Disconnect</button>
+  </div>
+</div></header>
+<main class="wrap">
+<section id="connect" class="panel cc">
+  <h3 style="font-size:20px;margin:0 0 6px;text-transform:none;letter-spacing:-.01em;color:#fff">Log in with Deriv</h3>
+  <p class="mu" style="margin-top:0">Secure OAuth 2.0 login. You never paste an API token here. Start with your <b>demo</b> account.</p>
+  <div class="grid">
+    <div id="appidbox"><label>Deriv OAuth App ID (client_id)</label><input id="appid" placeholder="From developers.deriv.com, e.g. app12345" autocomplete="off"></div>
+    <div><label>Account</label><select id="acctype"><option value="demo">Demo (recommended)</option><option value="real">Real money</option></select></div>
+    <div><label>Max stake per trade (safety cap)</label><input id="maxstake" type="number" min="0.35" step="0.5" value="2"></div>
+    <label style="text-transform:none;font-size:12px;color:#d4d4d4"><input type="checkbox" id="remember"> Keep me logged in on this device (until the login expires)</label>
+    <button id="go" class="btn-g" style="padding:12px">Log in with Deriv</button>
+    <div id="cerr" class="dn" style="font-size:12px"></div>
+  </div>
+  <p class="warn">OAuth 2.0 + PKCE, Trade scope only. The login token stays in this browser and is sent only to Deriv.</p>
+</section>
+
+<section id="app" class="hide">
+  <div class="grid kpis">
+    <div class="kpi"><span>Balance</span><b id="k_bal">-</b></div>
+    <div class="kpi"><span>Net P/L (today)</span><b id="k_pl">0.00</b></div>
+    <div class="kpi"><span>Win rate</span><b id="k_wr">0%</b></div>
+    <div class="kpi"><span>Trades (W / L)</span><b id="k_n">0</b></div>
+    <div class="kpi"><span>Open now</span><b id="k_open">0</b></div>
+    <div class="kpi"><span>Avg execution</span><b id="k_lat">-</b></div>
+  </div>
+  <div class="grid top">
+    <div class="panel">
+      <div class="ph"><h3>Candlestick chart</h3>
+        <div class="row" style="gap:6px">
+          <select id="chartsym" style="width:auto"></select>
+          <select id="tf" style="width:auto"><option value="5">5s</option><option value="15">15s</option><option value="30">30s</option><option value="60" selected>1m</option><option value="300">5m</option></select>
+        </div></div>
+      <canvas id="chart"></canvas>
+      <div id="ohlc" class="ohlc num"></div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="panel"><div class="ph"><h3>Market watch</h3></div>
+        <div class="tbl" style="max-height:250px"><table><thead><tr><th>Market</th><th>Last</th><th>60t %</th><th>RSI</th><th>Bias</th></tr></thead><tbody id="watch"></tbody></table></div></div>
+      <div class="panel"><div class="ph"><h3>Equity curve (settled)</h3><span id="eqv" class="num mu"></span></div><canvas id="eq"></canvas></div>
+    </div>
+  </div>
+  <div id="bots" class="grid bots"></div>
+  <div class="panel">
+    <div class="ph"><div class="tabs" id="tabs">
+      <button data-t="trades" class="on">Trade view</button><button data-t="markets">Executed markets</button><button data-t="candles">Candle table</button><button data-t="events">Activity</button></div>
+      <button id="csv" class="btn-n sm">Export CSV</button></div>
+    <div id="tp_trades" class="tbl"><table><thead><tr><th>Time</th><th>Bot</th><th>Market</th><th>Contract</th><th>Stake</th><th>Ticks</th><th>Conf</th><th>Payout</th><th>Exec</th><th>Status</th><th>P/L</th></tr></thead><tbody id="trades"></tbody></table></div>
+    <div id="tp_markets" class="tbl hide"><table><thead><tr><th>Market</th><th>Trades</th><th>Wins</th><th>Losses</th><th>Win %</th><th>Net P/L</th></tr></thead><tbody id="mkts"></tbody></table></div>
+    <div id="tp_candles" class="tbl hide"><table><thead><tr><th>Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Ticks</th><th>Dir</th></tr></thead><tbody id="ctable"></tbody></table></div>
+    <div id="tp_events" class="log hide"></div>
+  </div>
+  <p class="ftr">Bots trade only while this page is open. The confidence value is a composite heuristic score from recent ticks, not a probability of winning. Synthetic indices are random by design; trading can lose your entire stake.</p>
+</section>
+</main>
+<script>
+"use strict";
+const SYMBOLS=[["R_10","Volatility 10"],["R_25","Volatility 25"],["R_50","Volatility 50"],["R_75","Volatility 75"],["R_100","Volatility 100"],["1HZ10V","Volatility 10 (1s)"],["1HZ25V","Volatility 25 (1s)"],["1HZ50V","Volatility 50 (1s)"],["1HZ75V","Volatility 75 (1s)"],["1HZ100V","Volatility 100 (1s)"]];
+const LBL=Object.fromEntries(SYMBOLS),AUTO="AUTO";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const todayKey=()=>new Date().toISOString().slice(0,10);
+const LS="patooh_v2";
+const STRAT={differ:"Digits Differ",match:"Digits Match",rise_fall:"Rise / Fall"};
+const defBots=()=>[
+ {slot:1,strategy:"differ",symbol:"1HZ100V",stake:1,duration:1,minConf:90,minGap:0,mart:false,mult:2,maxSteps:3,tp:null,sl:null},
+ {slot:2,strategy:"rise_fall",symbol:AUTO,stake:1,duration:5,minConf:62,minGap:0,mart:false,mult:2,maxSteps:3,tp:null,sl:null}];
+let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+const bots=defBots().map((d,i)=>Object.assign(d,(saved.bots||[])[i]||{},{running:false,step:0,openId:null,buying:false,lastAt:0,view:null}));
+let trades=(saved.day===todayKey()?saved.trades:[])||[];
+let events=[];
+const persist=()=>localStorage.setItem(LS,JSON.stringify({bots:bots.map(({view,running,openId,buying,step,lastAt,...r})=>r),trades:trades.slice(0,300),day:todayKey()}));
+let persistT;const persistSoon=()=>{clearTimeout(persistT);persistT=setTimeout(persist,400)};
+const S={trade:null,pub:null,accountId:"",authorized:false,currency:"USD",loginid:"",balance:0,isDemo:true,maxStake:2,ticks:{},pip:{},subs:new Set(),appId:"",token:""};
+const CLIENT_ID="";
+const AUTH_URL="https://auth.deriv.com/oauth2/auth",TOKEN_URL="https://auth.deriv.com/oauth2/token";
+function log(level,msg,slot){events.unshift({level,msg,slot,t:new Date()});events=events.slice(0,80)}
+const fmt=(n,d=2)=>Number(n).toFixed(d);
+const fmtT=s=>new Date(s*1000).toLocaleTimeString([], {hour12:false});
+const ctLabel=(t,b)=>t==="CALL"?"RISE":t==="PUT"?"FALL":t==="DIGITDIFF"?"DIFFER "+b:t==="DIGITMATCH"?"MATCH "+b:t;
+
+/* ---------- Deriv API (new): REST -> OTP -> WebSocket ---------- */
+const REST="https://api.derivws.com";
+const WS_PUBLIC="wss://api.derivws.com/trading/v1/options/ws/public";
+const STREAM=new Set(["tick","proposal_open_contract","balance"]);
+function mkSock(getUrl,h){
+  const o={ws:null,rid:0,pending:{},closed:false,retry:0,ping:null};
+  o.send=obj=>new Promise((res,rej)=>{
+    if(!o.ws||o.ws.readyState!==1)return rej(new Error("Not connected"));
+    const id=++o.rid;obj.req_id=id;o.pending[id]={res,rej};o.ws.send(JSON.stringify(obj));
+    setTimeout(()=>{if(o.pending[id]){delete o.pending[id];rej(new Error("Request timed out"))}},20000);
+  });
+  const again=why=>{
+    if(o.closed)return;
+    const wait=Math.min(30000,1000*2**o.retry++);
+    log("warn",`${h.name}: ${why}. Retrying in ${Math.round(wait/1000)}s`);
+    setTimeout(()=>{if(!o.closed)o.open()},wait);
+  };
+  o.open=async()=>{
+    let url;
+    try{url=await getUrl()}catch(e){if(h.fatal&&o.retry>=2){h.fatal(e);return}again(explain(e));return}
+    const ws=new WebSocket(url);o.ws=ws;
+    ws.onopen=()=>{o.retry=0;o.ping=setInterval(()=>{try{ws.send(JSON.stringify({ping:1}))}catch(e){}},30000);h.open&&h.open(o)};
+    ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}
+      const p=o.pending[m.req_id];
+      if(p&&!STREAM.has(m.msg_type)){delete o.pending[m.req_id];m.error?p.rej(Object.assign(new Error(m.error.message),{code:m.error.code})):p.res(m);return}
+      if(m.error){log("error",`${m.error.code}: ${m.error.message}`);return}
+      h.msg&&h.msg(m)};
+    ws.onclose=()=>{clearInterval(o.ping);h.close&&h.close();again("connection lost")};
+  };
+  o.close=()=>{o.closed=true;clearInterval(o.ping);try{o.ws&&o.ws.close()}catch(e){}};
+  return o;
+}
+const send=obj=>S.trade?S.trade.send(obj):Promise.reject(new Error("Not connected"));
+async function api(method,path){
+  let r;
+  try{r=await fetch(REST+path,{method,headers:{"Authorization":"Bearer "+S.token}})}
+  catch(e){throw Object.assign(new Error("The browser could not reach Deriv's API (network error or the request was blocked by CORS)."),{code:"NetworkError"})}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok){
+    const msg=(j&&(j.message||(j.error&&(j.error.message||j.error))||j.detail))||r.statusText;
+    throw Object.assign(new Error(typeof msg==="string"?msg:JSON.stringify(msg)),{code:"HTTP"+r.status});
+  }
+  return j;
+}
+async function startSession(){
+  const j=await api("GET","/trading/v1/options/accounts");
+  const list=j.data||[];
+  const want=$("acctype").value;
+  const acc=list.find(x=>x.account_type===want);
+  if(!acc)throw Object.assign(new Error(`No ${want} Options account found on this login. Create one in your Deriv dashboard first.`),{code:"NoAccount"});
+  S.accountId=acc.account_id;S.loginid=acc.account_id;S.currency=acc.currency||"USD";S.balance=Number(acc.balance||0);S.isDemo=acc.account_type==="demo";
+  const otp=()=>api("POST",`/trading/v1/options/accounts/${encodeURIComponent(S.accountId)}/otp`).then(r=>{if(!r.data||!r.data.url)throw new Error("Deriv did not return a WebSocket URL");return r.data.url});
+  let firstDone=false;
+  S.trade=mkSock(otp,{name:"Trading",
+    fatal:e=>{$("cerr").textContent=explain(e);log("error",explain(e));endSession()},
+    open:()=>{S.authorized=true;if(!firstDone){firstDone=true;showApp()}else render();
+      S.trade.send({balance:1,subscribe:1}).catch(()=>{});
+      log("info",`Trading socket ready: ${S.loginid} (${S.isDemo?"demo":"REAL"})`)},
+    close:()=>{S.authorized=false;bots.forEach(b=>{b.buying=false});render()},
+    msg:m=>{
+      if(m.msg_type==="balance"&&m.balance){S.balance=Number(m.balance.balance);if(m.balance.currency)S.currency=m.balance.currency;renderHeader()}
+      else if(m.msg_type==="proposal_open_contract")onContract(m.proposal_open_contract,m.subscription);
+    }});
+  S.pub=mkSock(WS_PUBLIC,{name:"Market feed",
+    open:()=>{S.subs.clear();ensureSubs()},
+    close:()=>{},
+    msg:m=>{if(m.msg_type==="tick")onTick(m.tick);else if(m.msg_type==="history")onHistory(m)}});
+  S.pub.open();S.trade.open();
+}
+function endSession(){
+  bots.forEach(b=>{b.running=false});S.authorized=false;
+  try{S.trade&&S.trade.close()}catch(e){}try{S.pub&&S.pub.close()}catch(e){}
+  S.trade=null;S.pub=null;showConnect();
+}
+function explain(e){
+  const c=e.code||"";
+  if(c==="HTTP401"||c==="HTTP403")return `${c.slice(4)}: Deriv rejected the login (${e.message}). Log in again and make sure the app has the Trade scope.`;
+  if(c==="NetworkError")return e.message;
+  return (c?c+": ":"")+e.message;
+}
+
+/* ---------- Market data ---------- */
+function ensureSubs(){
+  if(!S.pub)return;
+  SYMBOLS.forEach(([sym],i)=>{if(S.subs.has(sym))return;S.subs.add(sym);
+    setTimeout(()=>{if(!S.pub)return;S.pub.send({ticks_history:sym,count:2000,end:"latest",style:"ticks",subscribe:1}).then(onHistory).catch(e=>{S.subs.delete(sym);log("error",`Feed ${sym}: ${e.message}`)})},i*120)});
+}
+function decimals(p){let d=0;p.forEach(x=>{const s=String(x),i=s.indexOf(".");if(i>=0)d=Math.max(d,s.length-i-1)});return d}
+function onHistory(m){
+  const sym=(m.echo_req&&m.echo_req.ticks_history)||null;if(!sym||!m.history)return;
+  S.pip[sym]=Number.isFinite(m.pip_size)?m.pip_size:(S.pip[sym]||decimals(m.history.prices));
+  S.ticks[sym]=m.history.prices.map((q,i)=>({q:Number(q),t:m.history.times[i]}));
+}
+function onTick(t){
+  if(!t)return;const sym=t.symbol||t.underlying_symbol;if(!sym)return;
+  const a=(S.ticks[sym]=S.ticks[sym]||[]);
+  if(Number.isFinite(t.pip_size))S.pip[sym]=t.pip_size;
+  a.push({q:Number(t.quote),t:t.epoch});if(a.length>4000)a.splice(0,a.length-4000);
+  for(const b of bots){if(b.running&&(b.symbol===AUTO||b.symbol===sym))cycle(b,sym)}
+}
+const lastDigit=(q,pip)=>Number(q.toFixed(pip).slice(-1));
+
+/* ---------- Indicators ---------- */
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const stdev=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/a.length)};
+function emaSeries(v,n){const k=2/(n+1),o=[v[0]];for(let i=1;i<v.length;i++)o.push(v[i]*k+o[i-1]*(1-k));return o}
+function rsiCalc(v,n){let g=0,l=0;for(let i=v.length-n;i<v.length;i++){const d=v[i]-v[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
+const IC={};
+function ind(sym){
+  const arr=S.ticks[sym];if(!arr||arr.length<60)return null;
+  const L=arr[arr.length-1],key=arr.length+":"+L.t+":"+L.q;
+  if(IC[sym]&&IC[sym].key===key)return IC[sym];
+  const v=arr.slice(-300).map(t=>t.q),d=v.slice(1).map((x,i)=>x-v[i]);
+  const sd=stdev(d)||1e-9,sdS=stdev(d.slice(-20))||1e-9;
+  const e9=emaSeries(v,9),e21=emaSeries(v,21),e12=emaSeries(v,12),e26=emaSeries(v,26);
+  const macd=e12.map((x,i)=>x-e26[i]),sig=emaSeries(macd,9);
+  const w=v.slice(-20),m=mean(w),s=stdev(w)||1e-9,n=v.length;
+  const r={key,sd,price:v[n-1],e9:e9[n-1],e21:e21[n-1],hist:macd[n-1]-sig[n-1],rsi:rsiCalc(v,14),pb:(v[n-1]-(m-2*s))/(4*s),
+    mom5:v[n-1]-v[n-6],up20:d.slice(-20).filter(x=>x>0).length/20,volPct:clamp(sdS/sd/2,0,1)};
+  const votes=[
+    clamp((r.e9-r.e21)/(sd*2.5),-1,1),
+    clamp(r.hist/(sd*1.2),-1,1),
+    r.rsi>70?-(r.rsi-70)/30:r.rsi<30?(30-r.rsi)/30:(r.rsi-50)/50*0.4,
+    r.pb>1?-Math.min(1,(r.pb-1)*3):r.pb<0?Math.min(1,-r.pb*3):0,
+    clamp(r.mom5/(sd*Math.sqrt(5)*1.5),-1,1),
+    (r.up20-0.5)*2];
+  const W=[1.2,1,0.8,0.8,1,0.6];
+  r.votes=votes;r.score=votes.reduce((s,x,i)=>s+x*W[i],0)/W.reduce((a,b)=>a+b,0);
+  const nz=votes.filter(x=>Math.abs(x)>0.1);
+  r.agree=nz.length?nz.filter(x=>Math.sign(x)===Math.sign(r.score)).length/nz.length:0;
+  return IC[sym]=r;
+}
+
+/* ---------- AI analysis engine ---------- */
+function analyze(b,sym){
+  if(sym===AUTO)return null;
+  const I=ind(sym);if(!I)return{sym,shouldTrade:false,confidence:0,reason:"Collecting ticks ("+((S.ticks[sym]||[]).length)+"/60)",rings:[],factors:[]};
+  return b.strategy==="rise_fall"?anaRF(sym,I,b):anaDigits(sym,b);
+}
+function analyzeBest(b){
+  let best=null;
+  for(const [sym] of SYMBOLS){const a=analyze(b,sym);if(a&&a.contract_type&&(!best||a.confidence>best.confidence))best=a}
+  return best||{sym:"-",shouldTrade:false,confidence:0,reason:"Collecting ticks…",rings:[],factors:[]};
+}
+function anaRF(sym,I,b){
+  const dir=I.score>=0?"CALL":"PUT",sc=Math.abs(I.score);
+  let conf=50+sc*38*(0.55+0.45*I.agree)-(I.volPct>0.9?6:0);
+  conf=Math.round(clamp(conf,50,88));
+  const names=["EMA 9/21 trend","MACD histogram","RSI (14)","Bollinger %B","Momentum (5 ticks)","Up-tick ratio (20)"];
+  const vals=[fmt((I.e9-I.e21)/I.sd,2)+" σ",fmt(I.hist/I.sd,2)+" σ",fmt(I.rsi,0),fmt(I.pb*100,0)+"%",fmt(I.mom5/I.sd,1)+" σ",fmt(I.up20*100,0)+"%"];
+  const ok=conf>=b.minConf&&I.agree>=0.6;
+  return{sym,contract_type:dir,barrier:undefined,confidence:conf,shouldTrade:ok,
+    reason:(dir==="CALL"?"RISE":"FALL")+" bias · "+Math.round(I.agree*100)+"% of indicators agree",
+    rings:[{l:"Confidence",p:conf,t:conf+"%",c:conf>=b.minConf?"#22c55e":"#f59e0b"},{l:"Trend",p:sc*100,t:Math.round(sc*100),c:dir==="CALL"?"#22c55e":"#ef4444"},{l:"RSI",p:I.rsi,t:Math.round(I.rsi),c:I.rsi>70||I.rsi<30?"#f59e0b":"#3b82f6"},{l:"Volatility",p:I.volPct*100,t:Math.round(I.volPct*100),c:I.volPct>0.9?"#ef4444":"#14b8a6"},{l:"Agreement",p:I.agree*100,t:Math.round(I.agree*100)+"%",c:"#a78bfa"}],
+    factors:names.map((n,i)=>({n,v:vals[i],s:I.votes[i]>0.1?1:I.votes[i]<-0.1?-1:0}))};
+}
+function digitStats(arr,pip,n){const d=arr.slice(-n).map(t=>lastDigit(t.q,pip)),c=Array(10).fill(0);d.forEach(x=>c[x]++);return{c,d,f:c.map(x=>x*100/d.length)}}
+function anaDigits(sym,b){
+  const arr=S.ticks[sym],pip=S.pip[sym]||2,I=ind(sym);
+  const A=digitStats(arr,pip,300),B=digitStats(arr,pip,100),C=digitStats(arr,pip,25);
+  const last=B.d[B.d.length-1],prev=B.d[B.d.length-2];
+  const chi=A.c.reduce((s,c)=>s+(c-A.d.length/10)*(c-A.d.length/10)/(A.d.length/10),0);
+  const edge=clamp(chi/34,0,1);
+  const sc=d=>0.5*A.f[d]+0.3*B.f[d]+0.2*C.f[d];
+  const idx=[0,1,2,3,4,5,6,7,8,9];
+  let d,conf,type,reason,cls;
+  if(b.strategy==="match"){
+    d=idx.reduce((p,x)=>sc(x)>sc(p)?x:p,0);
+    const hot=clamp((sc(d)-10)/10,0,1);
+    conf=Math.round(clamp(40+30*hot+(last===d?5:0),30,70));type="DIGITMATCH";cls="h";
+    reason="MATCH "+d+" · hottest digit ("+fmt(B.f[d],0)+"% of last 100)";
+  }else{
+    const cand=idx.filter(x=>x!==last&&x!==prev);
+    d=cand.reduce((p,x)=>sc(x)<sc(p)?x:p,cand[0]);
+    const cold=clamp((10-sc(d))/10,0,1);
+    conf=Math.round(clamp(85+8*cold+4*edge+(C.c[d]===0?3:0),70,96));type="DIGITDIFF";cls="t";
+    reason="DIFFER "+d+" · coldest digit ("+fmt(B.f[d],0)+"% of last 100)";
+  }
+  const ok=conf>=b.minConf;
+  const cold=clamp((10-sc(d))/10,0,1),hot=clamp((sc(d)-10)/10,0,1),m=b.strategy==="match";
+  return{sym,contract_type:type,barrier:String(d),confidence:conf,shouldTrade:ok,reason,
+    rings:[{l:"Confidence",p:conf,t:conf+"%",c:ok?"#22c55e":"#f59e0b"},{l:m?"Hot digit":"Cold digit",p:(m?hot:cold)*100,t:Math.round((m?hot:cold)*100),c:"#14b8a6"},{l:"Bias χ²",p:edge*100,t:Math.round(edge*100),c:"#a78bfa"},{l:"Volatility",p:(I?I.volPct:0)*100,t:Math.round((I?I.volPct:0)*100),c:"#3b82f6"},{l:"Last digit",p:last*10+10,t:last,c:"#f59e0b"}],
+    digits:{f:B.f,sel:d,last,cls},
+    factors:[{n:"Digit "+d+" freq 300/100/25",v:fmt(A.f[d],0)+"% / "+fmt(B.f[d],0)+"% / "+fmt(C.f[d],0)+"%",s:m?1:(B.f[d]<9?1:0)},{n:"Distribution bias (χ², 9 df)",v:fmt(chi,1)+(chi>16.9?" · biased":" · uniform"),s:chi>16.9?1:0},{n:"Last two digits",v:prev+", "+last,s:0},{n:"Digit seen in last 25 ticks",v:C.c[d]+" times",s:C.c[d]===0?1:0}]};
+}
+
+/* ---------- Execution engine ---------- */
+const dayPL=slot=>trades.filter(t=>t.slot===slot&&t.profit!=null).reduce((s,t)=>s+t.profit,0);
+function stakeFor(b){
+  let s=b.stake*(b.mart?Math.pow(b.mult,b.step):1);
+  s=Math.min(s,S.maxStake,S.balance>0?S.balance:s);
+  return Math.max(0.35,Math.round(s*100)/100);
+}
+async function cycle(b,sym){
+  if(!b.running||!S.authorized||b.openId||b.buying)return;
+  if(Date.now()-b.lastAt<b.minGap*1000)return;
+  const pl=dayPL(b.slot);
+  if(b.tp>0&&pl>=b.tp){stopBot(b,"Daily take-profit reached ("+fmt(pl)+")");return}
+  if(b.sl>0&&pl<=-b.sl){stopBot(b,"Daily stop-loss hit ("+fmt(pl)+")");return}
+  const a=analyze(b,sym);if(!a||!a.shouldTrade)return;
+  const stake=stakeFor(b);
+  if(stake>S.balance){stopBot(b,"Insufficient balance");return}
+  b.buying=true;b.lastAt=Date.now();
+  const arr=S.ticks[sym],entry=arr[arr.length-1].q;
+  const params={amount:stake,basis:"stake",contract_type:a.contract_type,currency:S.currency,duration:b.duration,duration_unit:"t",underlying_symbol:sym};
+  if(a.barrier!==undefined)params.barrier=a.barrier;
+  const t0=performance.now();
+  try{
+    const r=await send({buy:1,price:stake,parameters:params});
+    const lat=Math.round(performance.now()-t0),c=r.buy;b.openId=c.contract_id;
+    trades.unshift({id:c.contract_id,slot:b.slot,type:a.contract_type,barrier:a.barrier,symbol:sym,stake:Number(c.buy_price),conf:a.confidence,profit:null,status:"open",t:Math.floor(Date.now()/1000),entry,dur:b.duration,payout:c.payout!=null?Number(c.payout):null,lat});
+    log("trade",`EXECUTED ${ctLabel(a.contract_type,a.barrier)} on ${LBL[sym]} · stake ${fmt(c.buy_price)} · conf ${a.confidence}% · ${lat} ms`,b.slot);
+    send({proposal_open_contract:1,contract_id:c.contract_id,subscribe:1}).catch(()=>{});
+    persistSoon();
+  }catch(e){log("error",explain(e),b.slot);b.lastAt=Date.now()+2000;if(["InsufficientBalance","PermissionDenied","AuthorizationRequired"].includes(e.code))stopBot(b,"Stopped: "+e.code)}
+  finally{b.buying=false}
+}
+function onContract(c,sub){
+  if(!c)return;
+  const done=Number(c.is_sold)===1||c.status==="won"||c.status==="lost"||c.status==="sold";
+  if(!done)return;
+  const t=trades.find(x=>String(x.id)===String(c.contract_id));if(!t||t.status!=="open")return;
+  const p=Number(c.profit);if(!Number.isFinite(p))return;
+  t.profit=p;t.status=p>0?"won":"lost";
+  if(sub&&sub.id)send({forget:sub.id}).catch(()=>{});
+  const b=bots.find(x=>x.slot===t.slot);
+  if(b){b.openId=null;
+    if(t.status==="lost"&&b.mart){if(b.step<b.maxSteps)b.step++;else{b.step=0;log("warn","Martingale max steps reached, stake reset",b.slot)}}else b.step=0}
+  log("trade",`${t.status.toUpperCase()} ${p>=0?"+":""}${fmt(p)} · ${ctLabel(t.type,t.barrier)} on ${LBL[t.symbol]}`,t.slot);
+  persistSoon();
+}
+function stopBot(b,why){b.running=false;if(why)log("warn",why,b.slot)}
+function toggle(b){
+  if(b.running){stopBot(b,"Stopped");return}
+  if(!S.authorized)return;
+  if(!S.isDemo&&!confirm("You are on a REAL money account ("+S.loginid+"). The bot will place live trades. Continue?"))return;
+  b.running=true;b.step=0;b.lastAt=0;log("info","Started",b.slot);
+}
+
+/* ---------- Candles & chart ---------- */
+function candles(sym,tf){
+  const out=[];let cur=null;
+  for(const t of (S.ticks[sym]||[])){const k=Math.floor(t.t/tf)*tf;
+    if(!cur||cur.t!==k){cur={t:k,o:t.q,h:t.q,l:t.q,c:t.q,n:1};out.push(cur)}
+    else{if(t.q>cur.h)cur.h=t.q;if(t.q<cur.l)cur.l=t.q;cur.c=t.q;cur.n++}}
+  return out;
+}
+let hoverX=null;
+function drawChart(){
+  const sym=$("chartsym").value,tf=+$("tf").value,cv=$("chart"),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(!W)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const cs=candles(sym,tf);
+  if(cs.length<2){g.fillStyle="#7d8a9c";g.font="12px system-ui";g.textAlign="center";g.fillText("Loading market data…",W/2,H/2);return}
+  const padR=64,padB=22,padT=10,padL=6,N=Math.min(cs.length,Math.floor((W-padR-padL)/8)),vis=cs.slice(-N);
+  const pw=W-padR-padL,ph=H-padB-padT,cw=pw/N,dec=S.pip[sym]||2;
+  let lo=Math.min(...vis.map(c=>c.l)),hi=Math.max(...vis.map(c=>c.h));const pad=(hi-lo)*0.08||1e-4;lo-=pad;hi+=pad;
+  const Y=p=>padT+(hi-p)/(hi-lo)*ph,X=i=>padL+i*cw+cw/2;
+  g.font="10px system-ui";g.textAlign="left";g.lineWidth=1;
+  for(let i=0;i<=5;i++){const p=lo+(hi-lo)*i/5,y=Y(p);g.strokeStyle="#162030";g.beginPath();g.moveTo(padL,y);g.lineTo(W-padR,y);g.stroke();g.fillStyle="#7d8a9c";g.fillText(p.toFixed(dec),W-padR+6,y+3)}
+  const step=Math.max(1,Math.round(N/6));
+  g.textAlign="center";
+  for(let i=0;i<N;i+=step){const d=new Date(vis[i].t*1000);g.fillStyle="#7d8a9c";g.fillText(d.toLocaleTimeString([], {hour12:false,hour:"2-digit",minute:"2-digit",second:tf<60?"2-digit":undefined}),X(i),H-6)}
+  vis.forEach((c,i)=>{
+    const up=c.c>=c.o,col=up?"#22c55e":"#ef4444",x=X(i),bw=Math.max(2,cw*0.68);
+    g.strokeStyle=col;g.fillStyle=col;g.beginPath();g.moveTo(x,Y(c.h));g.lineTo(x,Y(c.l));g.stroke();
+    const y1=Y(Math.max(c.o,c.c)),y2=Y(Math.min(c.o,c.c));g.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1));
+  });
+  const closes=cs.map(c=>c.c),off=cs.length-N;
+  [[9,"#3b82f6"],[21,"#f59e0b"]].forEach(([n,col])=>{const e=emaSeries(closes,n).slice(off);g.strokeStyle=col;g.lineWidth=1.2;g.beginPath();e.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke()});
+  g.lineWidth=1;
+  const lc=vis[N-1].c,ly=Y(lc);g.setLineDash([4,3]);g.strokeStyle="#64748b";g.beginPath();g.moveTo(padL,ly);g.lineTo(W-padR,ly);g.stroke();g.setLineDash([]);
+  g.fillStyle=lc>=vis[N-1].o?"#16a34a":"#dc2626";g.fillRect(W-padR,ly-8,padR,16);g.fillStyle="#fff";g.textAlign="left";g.fillText(lc.toFixed(dec),W-padR+6,ly+3);
+  trades.filter(t=>t.symbol===sym&&t.t>=vis[0].t).forEach(t=>{
+    let i=0;for(let k=0;k<N;k++)if(vis[k].t<=t.t)i=k;
+    const x=X(i),y=Y(t.entry),col=t.status==="won"?"#22c55e":t.status==="lost"?"#ef4444":"#3b82f6";
+    g.fillStyle=col;g.strokeStyle="#fff";g.lineWidth=1.2;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.stroke();
+    g.fillStyle="#fff";g.font="bold 8px system-ui";g.textAlign="center";g.fillText(t.type==="CALL"?"▲":t.type==="PUT"?"▼":String(t.barrier),x,y+3);g.font="10px system-ui"});
+  g.lineWidth=1;
+  let hi_i=N-1;
+  if(hoverX!=null&&hoverX>padL&&hoverX<W-padR){hi_i=clamp(Math.floor((hoverX-padL)/cw),0,N-1);
+    g.strokeStyle="#475569";g.setLineDash([3,3]);g.beginPath();g.moveTo(X(hi_i),padT);g.lineTo(X(hi_i),H-padB);g.stroke();g.setLineDash([])}
+  const c=vis[hi_i];
+  $("ohlc").innerHTML=`${LBL[sym]} · ${new Date(c.t*1000).toLocaleTimeString([], {hour12:false})} &nbsp; O <b>${c.o.toFixed(dec)}</b> H <b>${c.h.toFixed(dec)}</b> L <b>${c.l.toFixed(dec)}</b> C <b class="${c.c>=c.o?"up":"dn"}">${c.c.toFixed(dec)}</b> &nbsp; <span style="color:#3b82f6">EMA9</span> <span style="color:#f59e0b">EMA21</span>`;
+}
+function drawEq(){
+  const cv=$("eq"),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
+  const s=trades.filter(t=>t.profit!=null).slice().reverse();let c=0;const pts=[0].concat(s.map(t=>(c+=t.profit)));
+  $("eqv").textContent=(c>=0?"+":"")+fmt(c);$("eqv").className="num "+(c>=0?"up":"dn");
+  if(pts.length<2){g.fillStyle="#7d8a9c";g.font="11px system-ui";g.textAlign="center";g.fillText("No settled trades yet",W/2,H/2);return}
+  const lo=Math.min(...pts),hi=Math.max(...pts),r=(hi-lo)||1,Y=v=>H-8-(v-lo)/r*(H-16);
+  g.strokeStyle=c>=0?"#22c55e":"#ef4444";g.lineWidth=1.8;g.beginPath();pts.forEach((v,i)=>{const x=i/(pts.length-1)*(W-4)+2;i?g.lineTo(x,Y(v)):g.moveTo(x,Y(v))});g.stroke();
+  g.strokeStyle="#334155";g.setLineDash([3,3]);g.lineWidth=1;g.beginPath();g.moveTo(0,Y(0));g.lineTo(W,Y(0));g.stroke();g.setLineDash([]);
+}
+
+/* ---------- UI ---------- */
+function showApp(){$("connect").classList.add("hide");$("app").classList.remove("hide");["kill","disc"].forEach(i=>$(i).classList.remove("hide"));renderHeader();render()}
+function showConnect(){$("connect").classList.remove("hide");$("app").classList.add("hide");["kill","disc"].forEach(i=>$(i).classList.add("hide"));$("acct").textContent="";$("bal").textContent="";$("feed").textContent=""}
+function renderHeader(){
+  $("acct").innerHTML=`${esc(S.loginid)} <span class="badge ${S.isDemo?"demo":"real"}">${S.isDemo?"DEMO":"REAL"}</span>`;
+  $("bal").textContent=fmt(S.balance)+" "+S.currency;
+}
+const symOpts=(sel,auto)=>(auto?`<option value="AUTO" ${sel==="AUTO"?"selected":""}>⚡ Auto – best signal across all markets</option>`:"")+SYMBOLS.map(([v,l])=>`<option value="${v}" ${v===sel?"selected":""}>${l}</option>`).join("");
+const fld=(b,k,label,attrs)=>`<div><label>${label}</label><input id="f${b.slot}_${k}" data-k="${k}" data-s="${b.slot}" ${attrs}></div>`;
+function buildBots(){
+  $("bots").innerHTML=bots.map(b=>`
+  <div class="panel" id="bot${b.slot}">
+    <div class="row"><div class="row" style="justify-content:flex-start;gap:10px"><span class="dot" id="d${b.slot}"></span><div><b style="font-size:15px">Bot ${b.slot}</b> <span class="chip c-open" id="sl${b.slot}"></span><div class="mu" style="font-size:11px" id="sub${b.slot}"></div></div></div>
+      <button id="t${b.slot}" class="btn-g" style="min-width:90px">Start</button></div>
+    <div class="sgrp">Strategy &amp; market</div>
+    <div class="sg">
+      <div><label>Strategy</label><select data-k="strategy" data-s="${b.slot}" id="f${b.slot}_strategy">${Object.entries(STRAT).map(([v,l])=>`<option value="${v}" ${v===b.strategy?"selected":""}>${l}</option>`).join("")}</select></div>
+      <div style="grid-column:span 2"><label>Market</label><select data-k="symbol" data-s="${b.slot}" id="f${b.slot}_symbol">${symOpts(b.symbol,true)}</select></div>
+    </div>
+    <div class="sgrp">Trade parameters</div>
+    <div class="sg">
+      ${fld(b,"stake","Stake","type=number min=0.35 step=0.5 value="+b.stake)}
+      ${fld(b,"duration","Duration (ticks)","type=number max=10 value="+b.duration+" min="+(b.strategy==="rise_fall"?5:1))}
+      ${fld(b,"minGap","Min gap (sec)","type=number min=0 max=600 value="+b.minGap)}
+      <div style="grid-column:span 3"><label>Min confidence: <b id="mc${b.slot}" style="color:#e6edf3">${b.minConf}</b>%</label><input data-k="minConf" data-s="${b.slot}" id="f${b.slot}_minConf" type="range" min="50" max="98" value="${b.minConf}"></div>
+    </div>
+    <div class="sgrp">Risk management</div>
+    <div class="sg">
+      <label style="grid-column:span 3;text-transform:none;font-size:12px;color:#c7d2e0"><input data-k="mart" data-s="${b.slot}" id="f${b.slot}_mart" type="checkbox" ${b.mart?"checked":""}> Loss-recovery staking (martingale)</label>
+      ${fld(b,"mult","Multiplier","type=number min=1.1 max=3 step=0.1 value="+b.mult)}
+      ${fld(b,"maxSteps","Max steps (≤5)","type=number min=0 max=5 value="+b.maxSteps)}
+      <div></div>
+      ${fld(b,"tp","Daily take-profit","type=number min=0 placeholder=off value="+(b.tp??""))}
+      ${fld(b,"sl","Daily stop-loss","type=number min=0 placeholder=off value="+(b.sl??""))}
+    </div>
+    <div class="sgrp">Live AI analysis</div>
+    <div id="ai${b.slot}"></div>
+    <div class="exec" id="ex${b.slot}"></div>
+  </div>`).join("");
+  bots.forEach(b=>{$("t"+b.slot).onclick=()=>{toggle(b);render()}});
+  const dt={};
+  $("bots").addEventListener("input",e=>{
+    const el=e.target,k=el.dataset.k;if(!k)return;const b=bots.find(x=>x.slot==el.dataset.s);
+    let v=el.type==="checkbox"?el.checked:el.value;
+    if(["stake","duration","minConf","mult","maxSteps","minGap"].includes(k)){v=parseFloat(v);if(!Number.isFinite(v))return}
+    if(k==="tp"||k==="sl")v=el.value===""?null:Math.max(0,parseFloat(el.value)||0);
+    if(k==="minConf")$("mc"+b.slot).textContent=v;
+    clearTimeout(dt[b.slot+k]);
+    dt[b.slot+k]=setTimeout(()=>{
+      if(k==="stake")v=clamp(v,0.35,S.maxStake);
+      if(k==="duration")v=Math.round(clamp(v,b.strategy==="rise_fall"?5:1,10));
+      if(k==="maxSteps")v=Math.round(clamp(v,0,5));
+      if(k==="mult")v=clamp(v,1.1,3);
+      if(k==="minGap")v=clamp(v,0,600);
+      b[k]=v;
+      if(k==="strategy"){
+        const rf=v==="rise_fall";b.duration=rf?5:1;b.minConf=rf?62:v==="match"?55:90;
+        $(`f${b.slot}_duration`).min=rf?5:1;$(`f${b.slot}_duration`).value=b.duration;$(`f${b.slot}_minConf`).value=b.minConf;$("mc"+b.slot).textContent=b.minConf;
+      }
+      if(["stake","duration","mult","maxSteps","minGap"].includes(k)&&String(el.value)!==String(v)&&document.activeElement!==el)el.value=v;
+      persistSoon();render();
+    },el.type==="checkbox"||el.tagName==="SELECT"?0:450);
+  });
+}
+function ring(r){
+  const R=22,C=2*Math.PI*R,off=C*(1-clamp(r.p,0,100)/100);
+  return `<div class="ring"><svg viewBox="0 0 56 56"><circle class="rb"/><circle cx="28" cy="28" r="${R}" fill="none" stroke="${r.c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><b>${r.t}</b><span>${r.l}</span></div>`;
+}
+function paintBot(b){
+  const a=b.view,el=$("ai"+b.slot);if(!el)return;
+  if(!a||!a.rings.length){el.innerHTML='<div class="mu" style="text-align:center;padding:16px">'+(a?esc(a.reason):"Waiting for ticks…")+'</div>';return}
+  const sig=s=>s>0?'<span class="chip c-bull">BULL</span>':s<0?'<span class="chip c-bear">BEAR</span>':'<span class="chip c-neu">NEUTRAL</span>';
+  const dg=a.digits?`<div class="dbars">${a.digits.f.map((f,i)=>`<div class="${i===a.digits.sel?a.digits.cls:i===a.digits.last?"l":""}"><i style="height:${clamp(f/22*100,3,100)}%"></i>${i}</div>`).join("")}</div>`:"";
+  el.innerHTML=`<div class="row"><b style="color:${a.shouldTrade?"#4ade80":"#c7d2e0"}">${esc(a.reason)}</b><span class="mu" style="font-size:11px">scan: ${LBL[a.sym]||"-"}</span></div>
+   <div class="rings">${a.rings.map(ring).join("")}</div>${dg}
+   <table style="margin-top:8px"><tbody>${a.factors.map(f=>`<tr><td class="mu">${esc(f.n)}</td><td class="num">${esc(f.v)}</td><td style="text-align:right">${sig(f.s)}</td></tr>`).join("")}</tbody></table>
+   <div class="mu" style="font-size:10px;margin-top:6px">Composite heuristic score · trades when ≥ ${b.minConf}%${a.shouldTrade?" · <b class='up'>SIGNAL ACTIVE</b>":""}</div>`;
+}
+function paintExec(b){
+  const el=$("ex"+b.slot),t=trades.find(x=>x.slot===b.slot);
+  if(b.openId&&t&&t.status==="open")el.innerHTML=`<span class="up">●</span> <b>Trade open</b> on <b>${LBL[t.symbol]}</b> · ${ctLabel(t.type,t.barrier)} · stake ${fmt(t.stake)} · ${t.dur} ticks · conf ${t.conf}%`;
+  else if(t)el.innerHTML=`Last execution: <b>${LBL[t.symbol]}</b> · ${ctLabel(t.type,t.barrier)} · stake ${fmt(t.stake)} · <span class="${t.status==="won"?"up":t.status==="lost"?"dn":"mu"}">${t.profit==null?t.status:(t.profit>=0?"+":"")+fmt(t.profit)}</span> · ${t.lat} ms · today ${fmt(dayPL(b.slot))}`;
+  else el.innerHTML='<span class="mu">No executions yet. Press Start.</span>';
+}
+function render(){
+  bots.forEach(b=>{
+    $("d"+b.slot).className="dot"+(b.running?" on":"");
+    const t=$("t"+b.slot);t.textContent=b.running?"Stop":"Start";t.className=b.running?"btn-r":"btn-g";t.disabled=!S.authorized;
+    $("sl"+b.slot).textContent=STRAT[b.strategy];
+    $("sub"+b.slot).textContent=`${b.symbol===AUTO?"Auto market":LBL[b.symbol]} · ${b.duration} ticks · next stake ${fmt(stakeFor(b))}${b.step?` · martingale step ${b.step}`:""}`;
+    paintExec(b);
+  });
+  const set=trades.filter(t=>t.profit!=null),w=set.filter(t=>t.status==="won").length,pl=set.reduce((s,t)=>s+t.profit,0);
+  $("k_bal").textContent=fmt(S.balance)+" "+S.currency;
+  $("k_pl").textContent=(pl>=0?"+":"")+fmt(pl);$("k_pl").className="num "+(pl>=0?"up":"dn");
+  $("k_wr").textContent=(set.length?Math.round(w*100/set.length):0)+"%";$("k_wr").className="num "+(w*2>=set.length?"up":"dn");
+  $("k_n").textContent=`${set.length} (${w} / ${set.length-w})`;
+  $("k_open").textContent=trades.filter(t=>t.status==="open").length;
+  const lat=trades.filter(t=>t.lat).slice(0,20).map(t=>t.lat);$("k_lat").textContent=lat.length?Math.round(mean(lat))+" ms":"-";
+  const live=S.pub&&S.pub.ws&&S.pub.ws.readyState===1;$("feed").innerHTML=`<span class="dot ${live?"on":""}"></span> ${live?"Live feed":"Offline"}`;
+  $("trades").innerHTML=trades.slice(0,60).map(t=>`<tr><td>${fmtT(t.t)}</td><td>Bot ${t.slot}</td><td><b>${LBL[t.symbol]||t.symbol}</b></td><td>${ctLabel(t.type,t.barrier)}</td><td class="num">${fmt(t.stake)}</td><td>${t.dur}</td><td>${t.conf}%</td><td class="num">${t.payout!=null?fmt(t.payout):"-"}</td><td>${t.lat?t.lat+" ms":"-"}</td><td><span class="chip c-${t.status}">${t.status.toUpperCase()}</span></td><td class="num ${t.profit>0?"up":t.profit<0?"dn":"mu"}">${t.profit==null?"…":(t.profit>=0?"+":"")+fmt(t.profit)}</td></tr>`).join("")||'<tr><td colspan="11" class="mu" style="text-align:center;padding:24px">No trades yet. Start a bot.</td></tr>';
+  const mk={};set.forEach(t=>{const m=mk[t.symbol]=mk[t.symbol]||{n:0,w:0,pl:0};m.n++;if(t.status==="won")m.w++;m.pl+=t.profit});
+  $("mkts").innerHTML=Object.entries(mk).sort((a,b)=>b[1].pl-a[1].pl).map(([s,m])=>`<tr><td><b>${LBL[s]||s}</b></td><td>${m.n}</td><td>${m.w}</td><td>${m.n-m.w}</td><td>${Math.round(m.w*100/m.n)}%</td><td class="num ${m.pl>=0?"up":"dn"}">${m.pl>=0?"+":""}${fmt(m.pl)}</td></tr>`).join("")||'<tr><td colspan="6" class="mu" style="text-align:center;padding:24px">No settled trades yet.</td></tr>';
+  const sym=$("chartsym").value,dec=S.pip[sym]||2;
+  $("ctable").innerHTML=candles(sym,+$("tf").value).slice(-25).reverse().map(c=>`<tr><td>${fmtT(c.t)}</td><td class="num">${c.o.toFixed(dec)}</td><td class="num">${c.h.toFixed(dec)}</td><td class="num">${c.l.toFixed(dec)}</td><td class="num">${c.c.toFixed(dec)}</td><td>${c.n}</td><td><span class="chip ${c.c>=c.o?"c-bull":"c-bear"}">${c.c>=c.o?"UP":"DOWN"}</span></td></tr>`).join("");
+  $("tp_events").innerHTML=events.map(e=>`<div><span style="color:${e.level==="trade"?"#22c55e":e.level==="error"?"#ef4444":e.level==="warn"?"#f59e0b":"#64748b"}">●</span><span>${e.slot?"Bot "+e.slot+": ":""}${esc(e.msg)}</span><time>${e.t.toLocaleTimeString([], {hour12:false})}</time></div>`).join("")||'<div class="mu">Bot decisions and executions appear here.</div>';
+  $("watch").innerHTML=SYMBOLS.map(([s,l])=>{const a=S.ticks[s],I=ind(s);if(!a||!I)return `<tr class="click" data-s="${s}"><td>${l}</td><td colspan="4" class="mu">loading…</td></tr>`;
+    const p0=a[Math.max(0,a.length-61)].q,ch=(I.price-p0)/p0*100,dc=S.pip[s]||2;
+    return `<tr class="click" data-s="${s}"><td><b>${l}</b></td><td class="num">${I.price.toFixed(dc)}</td><td class="num ${ch>=0?"up":"dn"}">${ch>=0?"+":""}${ch.toFixed(2)}%</td><td class="num">${Math.round(I.rsi)}</td><td><span class="chip ${I.score>0.1?"c-bull":I.score<-0.1?"c-bear":"c-neu"}">${I.score>0.1?"RISE":I.score<-0.1?"FALL":"FLAT"}</span></td></tr>`}).join("");
+  drawEq();
+}
+function exportCsv(){
+  const rows=[["time","bot","market","contract","barrier","stake","ticks","confidence","payout","exec_ms","status","profit"]].concat(trades.map(t=>[new Date(t.t*1000).toISOString(),t.slot,LBL[t.symbol]||t.symbol,t.type,t.barrier??"",t.stake,t.dur,t.conf,t.payout??"",t.lat??"",t.status,t.profit??""]));
+  const blob=new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="patoohtrader-trades.csv";a.click();
+}
+function previews(){bots.forEach(b=>{b.view=b.symbol===AUTO?analyzeBest(b):analyze(b,b.symbol);paintBot(b)})}
+setInterval(()=>{if($("app").classList.contains("hide"))return;previews();render()},1000);
+setInterval(()=>{if(!$("app").classList.contains("hide"))drawChart()},500);
+
+const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,"");
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const rnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
+function saveCfg(){localStorage.setItem("patooh_cfg",JSON.stringify({appId:$("appid").value.trim(),maxStake:parseFloat($("maxstake").value)||2,acct:$("acctype").value,remember:$("remember").checked}))}
+const loadTok=()=>{try{const t=JSON.parse(localStorage.getItem("patooh_tok")||sessionStorage.getItem("patooh_tok")||"null");return t&&t.exp>Date.now()+60000?t:null}catch(e){return null}};
+const clearTok=()=>{localStorage.removeItem("patooh_tok");sessionStorage.removeItem("patooh_tok")};
+$("go").onclick=async()=>{
+  $("cerr").textContent="";
+  const clientId=CLIENT_ID||$("appid").value.trim();
+  if(!clientId){$("cerr").textContent="Enter your Deriv OAuth App ID (client_id) first.";return}
+  if($("acctype").value==="real"&&!confirm("You selected a REAL money account. Continue?"))return;
+  saveCfg();
+  const verifier=rnd(48),state=rnd(16);
+  const challenge=b64u(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
+  sessionStorage.setItem("pk_v",verifier);sessionStorage.setItem("pk_s",state);sessionStorage.setItem("pk_c",clientId);
+  const q=new URLSearchParams({response_type:"code",client_id:clientId,redirect_uri:redirectUri(),scope:"trade",state,code_challenge:challenge,code_challenge_method:"S256"});
+  location.href=AUTH_URL+"?"+q.toString();
+};
+async function handleCallback(){
+  const p=new URLSearchParams(location.search);
+  if(!p.has("code")&&!p.has("error"))return false;
+  history.replaceState(null,"",location.pathname);
+  if(p.get("error")){$("cerr").textContent="Login failed: "+p.get("error")+(p.get("error_description")?" ("+p.get("error_description")+")":"");return false}
+  if(!sessionStorage.getItem("pk_s")||p.get("state")!==sessionStorage.getItem("pk_s")){$("cerr").textContent="Login check failed (state mismatch). Please try again.";return false}
+  const body=new URLSearchParams({grant_type:"authorization_code",client_id:sessionStorage.getItem("pk_c")||"",code:p.get("code"),code_verifier:sessionStorage.getItem("pk_v")||"",redirect_uri:redirectUri()});
+  ["pk_v","pk_s","pk_c"].forEach(k=>sessionStorage.removeItem(k));
+  $("go").disabled=true;$("go").textContent="Signing in…";
+  try{
+    const r=await fetch(TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.access_token)throw new Error(j.error_description||j.error||("HTTP "+r.status));
+    const tok=JSON.stringify({t:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000});
+    ($("remember").checked?localStorage:sessionStorage).setItem("patooh_tok",tok);
+    return true;
+  }catch(e){
+    $("cerr").textContent="Could not complete login: "+e.message+" (If this says 'Failed to fetch', the browser blocked the token request. Deriv recommends exchanging the code from a backend, so a small proxy is needed.)";
+    return false;
+  }finally{$("go").disabled=false;$("go").textContent="Log in with Deriv"}
+}
+async function resume(){
+  const t=loadTok();if(!t)return;
+  S.token=t.t;S.maxStake=Math.max(0.35,parseFloat($("maxstake").value)||2);
+  $("go").disabled=true;
+  try{await startSession()}catch(e){
+    if(String(e.code).startsWith("HTTP40"))clearTok();
+    $("cerr").textContent=explain(e);endSession();
+  }finally{$("go").disabled=false}
+}
+
+$("kill").onclick=()=>{bots.forEach(b=>{b.running=false});log("warn","KILL SWITCH: all bots stopped");render()};
+$("disc").onclick=()=>{endSession();clearTok()};
+$("chartsym").innerHTML=symOpts("1HZ100V",false);
+$("chartsym").onchange=()=>{hoverX=null;drawChart();render()};$("tf").onchange=()=>{drawChart();render()};
+$("chart").addEventListener("mousemove",e=>{hoverX=e.offsetX;drawChart()});$("chart").addEventListener("mouseleave",()=>{hoverX=null;drawChart()});
+$("watch").addEventListener("click",e=>{const r=e.target.closest("tr");if(r&&r.dataset.s){$("chartsym").value=r.dataset.s;drawChart();render()}});
+$("tabs").addEventListener("click",e=>{const t=e.target.dataset.t;if(!t)return;[...$("tabs").children].forEach(x=>x.classList.toggle("on",x.dataset.t===t));["trades","markets","candles","events"].forEach(x=>$("tp_"+x).classList.toggle("hide",x!==t))});
+$("csv").onclick=exportCsv;
+(async function init(){
+  if(CLIENT_ID)$("appidbox").classList.add("hide");
+  try{const c=JSON.parse(localStorage.getItem("patooh_cfg")||"{}");if(c.appId)$("appid").value=c.appId;if(c.maxStake)$("maxstake").value=c.maxStake;if(c.acct)$("acctype").value=c.acct;$("remember").checked=!!c.remember}catch(e){}
+  buildBots();
+  await handleCallback();
+  await resume();
+})();
+</script></body></html>
